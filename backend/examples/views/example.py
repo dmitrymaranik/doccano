@@ -52,3 +52,11 @@ class ExampleDetail(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = ExampleSerializer
     lookup_url_kwarg = "example_id"
     permission_classes = [IsAuthenticated & (IsProjectAdmin | IsProjectStaffAndReadOnly)]
+
+    def get_queryset(self):
+        # Scope the lookup to the project in the URL so an example_id from another
+        # project returns 404 instead of being returned/updated/deleted. The role
+        # permission only checks membership of the URL project, not that the
+        # example belongs to it; without this filter the bare PK lookup is a
+        # cross-project IDOR (the ExampleList queryset above is already scoped).
+        return Example.objects.filter(project_id=self.kwargs["project_id"])
